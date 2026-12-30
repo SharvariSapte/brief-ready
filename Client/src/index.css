@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --color-ink: #17123f;
+  --color-brand: #4f35d2;
+  --color-deep: #321b78;
+  --color-lilac: #ece6fd;
+  --color-mist: #f6f2fd;
+  --color-paper: #fcf8f7;
+}
+
+html { font-size: clamp(9px, 0.7813vw, 12px); }
+@media (max-width: 768px) { html { font-size: 10.5px; } }
+body { @apply bg-paper text-ink font-sans antialiased; }
+button, a { @apply cursor-pointer; }
