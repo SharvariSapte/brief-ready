@@ -23,7 +23,7 @@ export default function Signup() {
   })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  if (user) return <Navigate to={`/${user.role}`} replace />
+  if (user) return <Navigate to={(user.role === 'client' && sessionStorage.getItem('join')) || `/${user.role}`} replace />
   const set = (key, value) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
@@ -48,7 +48,7 @@ export default function Signup() {
         className="w-full max-w-md rounded-2xl border border-lilac bg-white p-8"
       >
         <p className="flex items-center gap-3 text-2xl font-bold">
-          <FishSymbol className="size-8 fill-brand text-brand" />
+          <img src="logo.png" className='w-18'/>
           BriefReady
         </p>
 

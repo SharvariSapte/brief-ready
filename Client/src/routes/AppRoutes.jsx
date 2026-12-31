@@ -1,15 +1,18 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
 import Signup from '../pages/Signup'
 import ProviderDashboard from '../pages/ProviderDashboard'
 import ClientDashboard from '../pages/ClientDashboard'
 import Login from '../pages/Login'
-import ProviderProject from '../pages/ProviderProject'
-import ClientProject from '../pages/ClientProject'
+import ProjectPage from '../pages/ProjectPage'
 function RequireRole({ role, children }) {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/signup" replace />
+  const { pathname } = useLocation()
+  if (!user) {
+    if (pathname.startsWith('/join/')) sessionStorage.setItem('join', pathname)
+    return <Navigate to="/signup" replace />
+  }
   if (user.role !== role) return <Navigate to={`/${user.role}`} replace />
   return children
 }
@@ -17,7 +20,7 @@ function RequireRole({ role, children }) {
 function ProjectRoute() {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
-  return user.role === 'provider' ? <ProviderProject /> : <ClientProject />
+  return <ProjectPage />
 }
 
 export default function AppRoutes() {

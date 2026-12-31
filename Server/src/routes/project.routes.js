@@ -14,6 +14,8 @@ router.post("/join", only("client"), p.joinProject);
 router.get("/:id", b.getProject);
 router.post("/:id/invite", only("provider"), p.regenerateInvite);
 router.post("/:id/brief", only("provider"), b.createBrief);
+router.post("/:id/analyze", only("provider"), b.analyzeProject);
+router.get("/:id/versions", b.listVersions);
 router.put("/:id/brief", only("provider"), b.updateItems);
 router.post("/:id/brief/send", only("provider"), b.sendBrief);
 router.put("/:id/review", only("client"), b.saveReview);

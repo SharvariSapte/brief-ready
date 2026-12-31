@@ -10,7 +10,7 @@ export default function Login() {
   const { user, login } = useAuth()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
-  if (user) return <Navigate to={`/${user.role}`} replace />
+  if (user) return <Navigate to={(user.role === 'client' && sessionStorage.getItem('join')) || `/${user.role}`} replace />
   const set = (key, value) => setForm({ ...form, [key]: value })
   const submit = async (e) => {
     e.preventDefault()
@@ -24,7 +24,9 @@ export default function Login() {
   return (
     <div className="grid min-h-screen place-items-center bg-mist p-5">
       <form onSubmit={submit} className="w-full max-w-md rounded-2xl border border-lilac bg-white p-8">
-        <p className="flex items-center gap-3 text-2xl font-bold"><Sparkle className="size-8 fill-brand text-brand" />BriefReady</p>
+        <p className="flex items-center gap-3 text-2xl font-bold">
+          <img src="logo.png" className='w-18'/>
+          BriefReady</p>
         <h1 className="mt-6 text-2xl font-bold">Log in to your account</h1>
         {fields.map(([key, label, type, autoComplete]) => (
           <label key={key} className="mt-4 block font-medium">{label}

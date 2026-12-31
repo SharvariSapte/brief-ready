@@ -1,18 +1,30 @@
 import { Check, CircleHelp, Minus } from 'lucide-react'
+
 const types = [
   ['confirmed', 'Confirmed', Check, 'bg-emerald-500'],
-  ['unclear', 'Unclear', CircleHelp, 'bg-amber-400'],
-  ['missing', 'Missing', Minus, 'bg-gray-400'],
+  ['ambiguous', 'Ambiguous', CircleHelp, 'bg-amber-400'],
+  ['missing', 'Missing but suggested', Minus, 'bg-gray-400'],
 ]
-export default function SummaryStats({ summary }) {
+
+export default function SummaryStats({ items, isDone, active, onSelect }) {
   return (
-    <div className="grid divide-lilac sm:grid-cols-3 sm:divide-x">
-      {types.map(([key, label, Icon, color]) => (
-        <div key={key} className="flex gap-4 px-4 py-2">
-          <span className={`grid size-8 shrink-0 place-items-center rounded-full text-white ${color}`}><Icon className="size-5" /></span>
-          <div><h3 className="text-[1.05rem] font-bold">{label} ({summary[key].length})</h3><p className="mt-1 text-sm">{summary[key].join(', ')}</p></div>
-        </div>
-      ))}
+    <div className="grid gap-2 sm:grid-cols-3">
+      {types.map(([key, label, Icon, color]) => {
+        const list = items.filter((i) => i.category === key)
+        const left = list.filter((i) => !isDone(i)).length
+        return (
+          <button key={key} type="button" aria-pressed={active === key} onClick={() => onSelect(active === key ? null : key)}
+            className={`flex items-start gap-4 rounded-xl border-2 p-3 text-left ${left ? 'border-amber-500 bg-amber-50' : 'border-lilac'} ${active === key ? 'ring-1 ring-brand' : ''}`}>
+            <span className={`grid size-8 shrink-0 place-items-center rounded-full text-white ${color}`}><Icon className="size-5" /></span>
+            <span>
+              <b className="block">{label} ({list.length})</b>
+              {left
+                ? <span className="mt-1 inline-block rounded-full bg-amber-500 px-3 py-0.5 text-sm font-bold text-black">{left} not done</span>
+                : <span className="block text-sm text-emerald-700">All done</span>}
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -1,14 +1,14 @@
 import { RateLimiterMemory } from "rate-limiter-flexible";
 
 const rateLimiter = new RateLimiterMemory({
-    points: 5,
+    points: 10,
     duration: 1800,
 });
 
 export default async function loginRateLimiter(req,res,next){
     try{
         await rateLimiter.consume(req.ip);
-        await rateLimiter.consume(req.body.email.toLowerCase());
+        await rateLimiter.consume(String(req.body?.email ?? "").toLowerCase());
         next();
     }catch(rej){
         res.status(429).json({

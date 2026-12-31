@@ -15,6 +15,8 @@ const reviewSchema = new Schema({
   brief: ref("Brief"),
   client: ref("User"),
   answers: [answer],
+  mustHaves: [String],
+  niceToHaves: [String],
   decision: { type: String, enum: ["pending", "changes_requested", "approved"], default: "pending" },
 }, { timestamps: true });
 reviewSchema.index({ brief: 1, client: 1 }, { unique: true });

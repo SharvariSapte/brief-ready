@@ -22,6 +22,7 @@ export default function ClientDashboard() {
   const [tab, setTab] = useState(TABS[0]);
   const { token } = useParams(); // set on /join/:token
   const navigate = useNavigate();
+  sessionStorage.removeItem("join");
   const [joining, setJoining] = useState(Boolean(token));
 
   const count = (status) => projects.filter((p) => p.status === status).length;

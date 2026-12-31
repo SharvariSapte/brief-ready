@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { analyze } from "../services/llm.service.js";
 import { canApprove } from "../models/index.js";
 import { findMine, fail } from "./project.controller.js";
 import { Brief } from "../models/Brief.js";
@@ -22,6 +23,39 @@ export async function createBrief(req, res) {
   res.status(201).json({ brief });
 }
 
+// First analysis, regeneration of a draft, or a new version from the client's feedback
+// Must/nice-to-haves come only from the client, never from the AI
+const lists = (review) => ({ mustHaves: review?.mustHaves ?? [], niceToHaves: review?.niceToHaves ?? [] });
+const same = (a = [], b = []) => JSON.stringify([...a]) === JSON.stringify([...b]);
+
+export async function analyzeProject(req, res) {
+  const project = await findMine(req.params.id, req.user);
+  if (["client_review", "approved"].includes(project.status)) throw fail(409, "Brief is locked");
+  const old = await currentBrief(project);
+  const sent = await Brief.findOne({ project: project._id, sentAt: { $ne: null } }).sort({ version: -1 });
+  const review = sent && (await Review.findOne({ brief: sent._id }).lean());
+  const { overview, mustHaves, niceToHaves, ...result } = await analyze({
+    request: project.rawRequest,
+    ...(old && { previousItems: old.toObject().items, clientAnswers: review?.answers, ...lists(review) }),
+  });
+  Object.assign(result, lists(review));
+  let brief = old;
+  if (old && !old.sentAt) brief.set(result);
+  else brief = new Brief({ ...result, project: project._id, version: old ? old.version + 1 : project.currentVersion });
+  await brief.save();
+  project.set({ overview, currentVersion: brief.version });
+  await project.save();
+  res.json({ brief });
+}
+
+export async function listVersions(req, res) {
+  const project = await findMine(req.params.id, req.user);
+  const filter = { project: project._id, ...(req.user.role === "client" && { sentAt: { $ne: null } }) };
+  const versions = await Brief.find(filter).sort({ version: 1 }).select("version items sentAt -_id").lean();
+  if (req.user.role === "client") versions.forEach((v) => v.items.forEach((i) => delete i.risk));
+  res.json({ versions });
+}
+
 export async function getProject(req, res) {
   const project = await findMine(req.params.id, req.user);
   const isClient = req.user.role === "client";
@@ -29,9 +63,14 @@ export async function getProject(req, res) {
   // Clients see only versions that were sent to them
   const filter = { project: project._id, ...(isClient && { sentAt: { $ne: null } }) };
   const brief = await Brief.findOne(filter).sort({ version: -1 }).lean();
-  if (isClient) brief?.items.forEach((i) => delete i.risk);
+  if (isClient && brief) { delete brief.risks; brief.items.forEach((i) => delete i.risk); }
 
-  const review = brief && (await Review.findOne({ brief: brief._id }).lean());
+  let review = brief && (await Review.findOne({ brief: brief._id }).lean());
+  // An unsent revision has no review yet: show the provider the feedback it answers
+  if (brief && !brief.sentAt) {
+    const sent = await Brief.findOne({ project: project._id, sentAt: { $ne: null } }).sort({ version: -1 });
+    review = sent && (await Review.findOne({ brief: sent._id }).lean());
+  }
   res.json({ project, brief, review });
 }
 
@@ -46,7 +85,9 @@ export async function updateItems(req, res) {
 
   if (brief.sentAt) {
     // Sent versions are frozen: edits go into the next version
-    brief = await Brief.create({ project: project._id, version: brief.version + 1, items });
+    const { risks } = brief.toObject();
+    const review = await Review.findOne({ brief: brief._id }).lean();
+    brief = await Brief.create({ project: project._id, version: brief.version + 1, items, risks, ...lists(review) });
     project.currentVersion = brief.version;
     await project.save();
   } else {
@@ -90,18 +131,21 @@ export async function saveReview(req, res) {
   const project = await findMine(req.params.id, req.user);
   if (project.status !== "client_review") throw fail(409, "Brief is not open for review");
   const brief = await currentBrief(project);
-  const { answers, decision = "pending" } = req.body ?? {};
+  const { answers, mustHaves = [], niceToHaves = [], decision = "pending" } = req.body ?? {};
   checkAnswers(brief, answers);
 
   const review =
     (await Review.findOne({ brief: brief._id })) ??
     new Review({ brief: brief._id, client: req.user.id });
   if (review.decision !== "pending") throw fail(409, "Review already submitted");
-  review.set({ answers, decision });
+  review.set({ answers, mustHaves, niceToHaves, decision });
   await review.validate();
 
   if (decision === "approved" && !canApprove(brief, review))
     throw fail(422, "Answer all mandatory items; corrections need 'changes_requested'");
+
+  if (decision === "approved" && !(same(mustHaves, brief.mustHaves) && same(niceToHaves, brief.niceToHaves)))
+    throw fail(422, "You changed must-haves or nice-to-haves: use 'Request changes'");
 
   await review.save();
   if (decision !== "pending") {

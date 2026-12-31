@@ -4,8 +4,7 @@ import { verifyRefreshToken } from "../utils/jwt.js";
 export async function register(req, res) {
 try {
     const { name, email, password, role} = req.body;
-    console.log(req.body);
-    if (!name || !email || !password || !role) {
+    if (![name, email, password, role].every((v) => typeof v === "string" && v)) {
     return res.status(400).json({
     status: "failed",
     message: "All fields are required"
@@ -49,7 +48,7 @@ try {
 export async function login(req, res) {
 try {
     const { email, password } = req.body;
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
       return res.status(400).json({
       status: "failed",
       message: "Email and password are required"
@@ -91,8 +90,8 @@ return res.status(500).json({
 }
 
 export async function refresh (req, res){
-  const { refreshToken } = req.body;
-  if (!refreshToken) throw new Error('Refresh token is required')
+  const { refreshToken } = req.body ?? {};
+  if (!refreshToken) return res.status(401).json({ message: "Refresh token is required" })
 
   let decoded;
   try {
@@ -105,7 +104,7 @@ export async function refresh (req, res){
   }
 
   const user = await User.findById(decoded.id);
-  if (!user) throw new Error('User no longer exists')
+  if (!user) return res.status(401).json({ message: "User no longer exists" })
 
   res.status(200).json({
     success: true,

@@ -13,7 +13,7 @@ const item = new Schema({
   category: { type: String, enum: ["confirmed", "ambiguous", "missing"], required: true },
   ambiguityType: {
     type: String,
-    enum: ["functional", "subjective", "quantitative", "temporal", "technical", "other"],
+    enum: ["functional", "subjective", "quantitative", "scope", "constraint", "temporal", "technical", "other"],
   },
   strategy: { type: String, enum: ["visual", "alternatives", "question"] },
   question: String,
@@ -44,6 +44,7 @@ checklist: [{
   text: { type: String, required: true },
   completed: { type: Boolean, default: false }
 }],
+  risks: [{ _id: false, level: String, reason: String }],
   sentAt: Date,                                   // once set, do not edit this version
 }, { timestamps: true });
 briefSchema.index({ project: 1, version: 1 }, { unique: true });
