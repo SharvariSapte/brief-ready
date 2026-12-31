@@ -54,17 +54,39 @@ export default function ProjectPage() {
   }
   const setOptions = (i, options) => edit(i.key, { options })
 
-  const actions = isClient ? open && <>
-    <Button variant="outline" disabled={busy} onClick={() => submit('pending')}>Save draft</Button>
-    <Button variant="outline" disabled={busy} onClick={() => submit('changes_requested')}>Request changes</Button>
-    <Button disabled={busy} onClick={() => submit('approved')}>Approve brief</Button>
-  </> : !locked && brief && <>
-    <Button variant="outline" disabled={busy} onClick={() => run(() => api.post(`/projects/${id}/analyze`))}>
-      {busy ? 'Working…' : brief.sentAt ? 'Draft revision with AI' : 'Regenerate with AI'}
-    </Button>
-    <Button variant="outline" disabled={busy} onClick={() => run(save)}>Save edits</Button>
-    <Button disabled={busy} onClick={() => run(async () => { await save(); await api.post(`/projects/${id}/brief/send`) })}>Send to client</Button>
-  </>
+const left = items.filter((i) => i.mandatory && !isDone(i)).length
+const corrections = Object.values(answers).filter((a) => a.intentText?.trim()).length
+const tagsChanged = ['mustHaves', 'niceToHaves'].some((k) => JSON.stringify(tags[k]) !== JSON.stringify(brief?.[k] ?? []))
+const hasChanges = corrections > 0 || tagsChanged
+const needsRevision = !isClient && project.status === 'changes_requested' && Boolean(brief?.sentAt)
+
+const replies = review?.answers?.filter((a) => a.selectedOptions?.length || a.answerText?.trim()).length ?? 0
+const fixes = review?.answers?.filter((a) => a.intentText?.trim()).length ?? 0
+const added = ['mustHaves', 'niceToHaves'].flatMap((k) => (review?.[k] ?? []).filter((t) => !brief?.[k]?.includes(t))).length
+
+const myTurn = isClient ? open : !locked
+const message = project.status === 'approved' ? 'This brief is approved.'
+  : !myTurn ? `Waiting for ${isClient ? 'your provider to update the brief' : 'the client to review'}.`
+  : isClient ? (left ? `Your turn: ${left} required item(s) to answer. If you can't answer one, explain under “What I meant”.`
+    : hasChanges ? 'Your turn: submit your changes.' : 'Your turn: review and approve the brief.')
+  : needsRevision ? `Your turn: the client sent ${replies} answer(s), ${fixes} correction(s) and ${added} new must or nice to have(s).`
+  : 'Your turn: check the brief and send it.'
+
+const analyse = () => run(() => api.post(`/projects/${id}/analyze`))
+const send = () => run(async () => { await save(); await api.post(`/projects/${id}/brief/send`) })
+
+const actions = isClient ? open && <>
+  <Button variant="outline" disabled={busy} onClick={() => submit('pending')}>Save draft</Button>
+  {hasChanges
+    ? <Button disabled={busy} onClick={() => submit('changes_requested')}>Submit changes</Button>
+    : <Button disabled={busy || left > 0} onClick={() => submit('approved')}>Approve brief</Button>}
+</> : !locked && brief && <>
+  {!needsRevision && <Button variant="outline" disabled={busy} onClick={analyse}>{busy ? 'Working…' : 'Regenerate with AI'}</Button>}
+  <Button variant="outline" disabled={busy} onClick={() => run(save)}>Save edits</Button>
+  {needsRevision
+    ? <Button disabled={busy} onClick={analyse}>{busy ? 'Revising…' : 'Revise from client feedback'}</Button>
+    : <Button disabled={busy} onClick={send}>Send to client</Button>}
+</>
 
   return (
     <PageShell title={project.title} subtitle={project.status.replace('_', ' ')} error={error}
@@ -79,7 +101,11 @@ export default function ProjectPage() {
         </Card>}
         {brief && <VersionHistory id={id} latest={brief.version} />}
       </div>}>
-
+      {brief && (
+      <div role="status" className={`rounded-2xl p-4 font-semibold ${myTurn ? 'border-2 border-brand bg-lilac' : 'border border-lilac bg-white'}`}>
+       {message}
+      </div>
+      )}
       <Card><h2 className="font-bold text-xl">Original request</h2>
         <p className="mt-2 whitespace-pre-wrap">{project.rawRequest}</p>
       </Card>
@@ -152,7 +178,7 @@ export default function ProjectPage() {
             {isClient && i.options.map((o) => <label key={o.label} className="mt-1 block"><input type="radio" name={i.key} disabled={!open} checked={a.selectedOptions?.[0] === o.label} onChange={() => answer(i.key, { selectedOptions: [o.label] })} /> {o.label}</label>)}
             {open && i.category !== 'confirmed' && <input aria-label="Your answer" placeholder="Your answer" className={input} value={a.answerText ?? ''} onChange={(e) => answer(i.key, { answerText: e.target.value })} />}
             {open && <input aria-label="What I meant was" placeholder="What I meant was… (request changes to apply)" className={input} value={a.intentText ?? ''} onChange={(e) => answer(i.key, { intentText: e.target.value })} />}
-            {!isClient && review && a.itemKey && <p className="mt-2 rounded-lg bg-mist p-2">Client: {[...(a.selectedOptions ?? []), a.answerText, a.intentText].filter(Boolean).join('. ')}</p>}
+            {!isClient && review && a.itemKey && <p className="mt-2 rounded-lg border-l-4 border-brand bg-lilac p-3 font-semibold">Client: {[...(a.selectedOptions ?? []), a.answerText, a.intentText].filter(Boolean).join('. ')}</p>}
           </Card>
           </div>
         )
