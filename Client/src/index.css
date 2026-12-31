@@ -9,7 +9,7 @@
   --color-paper: #fcf8f7;
 }
 
-html { font-size: clamp(9px, 0.7813vw, 12px); }
+html { font-size: clamp(9.9px, 0.8594vw, 13.2px); }
 @media (max-width: 768px) { html { font-size: 10.5px; } }
 body { @apply bg-paper text-ink font-sans antialiased; }
 button, a { @apply cursor-pointer; }
