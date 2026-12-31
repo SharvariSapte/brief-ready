@@ -34,7 +34,6 @@ export default function ClientDashboard() {
 
   return (
     <PageHeader
-      subtitle="A little more clarity before the work begins."
       action={<PrimaryButton icon={UserPlus} onClick={() => setJoining(true)}>Join project</PrimaryButton>}
     >
       <StatCards stats={[

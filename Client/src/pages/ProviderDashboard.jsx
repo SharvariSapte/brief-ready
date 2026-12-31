@@ -31,7 +31,6 @@ export default function ProviderDashboard() {
 
   return (
     <PageHeader
-      subtitle="Keep every brief moving, from first draft to approval."
       action={<PrimaryButton icon={Plus} onClick={() => setCreating(true)}>New project</PrimaryButton>}
     >
       <StatCards stats={[
