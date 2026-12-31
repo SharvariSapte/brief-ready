@@ -16,9 +16,34 @@ export default function ProjectTable({ projects, total, isClient, loading, error
     (total ? "No projects match. Try another search or filter."
       : isClient ? "No projects yet. Join one with an invite link." : "No projects yet. Create your first one."));
 
-  return (
-    <section className="overflow-x-auto rounded-xl border border-violet-100 bg-white/60">
-      <table className="w-full min-w-[640px] text-left text-sm">
+    return (
+    <section className="overflow-hidden rounded-xl border border-violet-100 bg-white/60">
+      {/* Phones: stacked cards */}
+      <ul className="divide-y divide-violet-100 text-sm sm:hidden">
+        {message ? (
+          <li className="px-4 py-10 text-center text-gray-500">{message}</li>
+        ) : (
+          projects.map((p) => (
+            <li key={p.id} className="flex items-start gap-3 p-4">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-100 text-violet-700">
+                <Folder size={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <Link to={`/projects/${p.id}`} className="block break-words font-semibold hover:underline">{p.title}</Link>
+                <p className="text-gray-600">{isClient ? `with ${p.providerName}` : p.clientName}</p>
+                <p className="text-gray-500">{formatActivity(p.lastActivityAt)}</p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <StatusBadge status={p.status} forClient={isClient} />
+                  <RowAction project={p} isClient={isClient} />
+                </div>
+              </div>
+            </li>
+          ))
+        )}
+      </ul>
+
+      {/* Tablets and desktops: table */}
+      <table className="hidden w-full text-left text-sm sm:table">
         <thead className="text-gray-600">
           <tr>
             {["Project", isClient ? "With" : "Client", "Last activity", "Status", ""].map((h, i) => (
@@ -51,6 +76,7 @@ export default function ProjectTable({ projects, total, isClient, loading, error
           )}
         </tbody>
       </table>
+
       {!message && (
         <p className="border-t border-violet-100 px-4 py-3 text-sm text-gray-500">
           Showing {projects.length} of {total} projects

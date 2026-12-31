@@ -80,7 +80,7 @@ export default function ProjectPage() {
         {brief && <VersionHistory id={id} latest={brief.version} />}
       </div>}>
 
-      <Card><h2 className="font-bold">Original request</h2>
+      <Card><h2 className="font-bold text-xl">Original request</h2>
         <p className="mt-2 whitespace-pre-wrap">{project.rawRequest}</p>
       </Card>
     {!brief && (
@@ -103,7 +103,7 @@ export default function ProjectPage() {
       {brief && (
   <section className="overflow-hidden rounded-2xl bg-white">
     <header className="flex items-center justify-between bg-lilac px-5 py-3">
-      <h2 className="text-xl font-bold">{project.status === 'approved' ? 'Final brief' : 'Project brief'}</h2>
+      <h2 className="text-xl font-bold">{project.status === 'approved' ? 'Final brief' : 'Current Project brief'}</h2>
       <span className="text-sm">Version {brief.version}</span>
     </header>
     <div className="p-5">
@@ -112,7 +112,7 @@ export default function ProjectPage() {
           .map((line, n) => <li key={n}>{line}</li>)}
       </ul>
       <div className="mt-4 grid gap-4 border-t border-lilac pt-4 sm:grid-cols-2">
-        {[['mustHaves', 'Must haves'], ['niceToHaves', 'Nice to haves']].map(([key, label]) => open
+        {[['mustHaves', 'Must have'], ['niceToHaves', 'Nice to have']].map(([key, label]) => open
           ? <TagGroup key={key} title={label} items={tags[key]} onChange={(list) => setTags((t) => ({ ...t, [key]: list }))} />
           : <div key={key}><b>{label}</b>
               {tags[key].length
@@ -123,8 +123,8 @@ export default function ProjectPage() {
     </div>
   </section>
 )}
-      {brief && <Card><h2 className="mb-3 font-bold">AI summary of the brief</h2><SummaryStats items={items} isDone={isDone} active={tab} onSelect={setTab} /></Card>}
-      {items.filter((i) => !tab || i.category === tab).map((i) => {
+      {brief && <Card><h2 className="mb-3 text-xl font-bold">Brief Summary</h2><SummaryStats items={items} isDone={isDone} active={tab} onSelect={setTab} /></Card>}
+      {items.filter((i) => i.category === tab).map((i) => {
         const a = answers[i.key] ?? {}
         return (
           <div key={i.key} className={isDone(i) ? '' : 'rounded-2xl border-l-8 border-amber-500 bg-amber-100 p-1'}>
@@ -157,6 +157,22 @@ export default function ProjectPage() {
           </div>
         )
       })}
+      {brief && !isClient && !locked && (
+        <Button variant="outline" onClick={() => {
+          const category = tab === 'ambiguous' ? 'ambiguous' : 'missing'
+          setTab(category)
+          setItems((list) => [...list, {
+            key: `custom-${Date.now()}`,
+            category,
+            text: 'New question topic',
+            question: '',
+            options: [],
+            mandatory: true,
+          }])
+        }}>
+          + Add question
+        </Button>
+      )}
     </PageShell>
   )
 }
