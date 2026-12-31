@@ -1,13 +1,13 @@
 import api from "../api/axios.js"
 export async function signup(form) {
-  const { data } = await api.post('auth/register', form)
+  const { data } = await api.post('/auth/register', form)
   localStorage.setItem('briefready:accessToken', data.accessToken)
   localStorage.setItem('briefready:refreshToken', data.refreshToken)
   localStorage.setItem('briefready:user', JSON.stringify(data.user))
   return data.user
 }
 export async function login(credentials) {
-  const { data } = await api.post('auth/login', credentials)
+  const { data } = await api.post('/auth/login', credentials)
   localStorage.setItem('briefready:accessToken', data.accessToken)
   localStorage.setItem('briefready:refreshToken', data.refreshToken)
   localStorage.setItem('briefready:user', JSON.stringify(data.user))
