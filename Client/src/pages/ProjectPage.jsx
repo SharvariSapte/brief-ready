@@ -106,8 +106,11 @@ const actions = isClient ? open && <>
        {message}
       </div>
       )}
-      <Card><h2 className="font-bold text-xl">Original request</h2>
-        <p className="mt-2 whitespace-pre-wrap">{project.rawRequest}</p>
+      <Card className='ring-violet-400 ring-1'>
+        <details>
+          <summary className="cursor-pointer text-xl font-bold">Original request</summary>
+          <p className="mt-2 max-h-96 overflow-y-auto whitespace-pre-wrap break-words">{project.rawRequest}</p>
+        </details>
       </Card>
     {!brief && (
   <Card>
