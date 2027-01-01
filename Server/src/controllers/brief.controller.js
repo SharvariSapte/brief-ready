@@ -103,12 +103,25 @@ export async function sendBrief(req, res) {
   const brief = await currentBrief(project);
   if (!brief || brief.sentAt) throw fail(409, "No unsent brief to send");
 
+  // Carry the client's earlier answers into the new version
+  const prev = await Brief.findOne({ project: project._id, sentAt: { $ne: null } }).sort({ version: -1 });
+  const old = prev && (await Review.findOne({ brief: prev._id }).lean());
+  const answers = (old?.answers ?? []).flatMap(({ intentText, ...a }) => {
+    const item = brief.items.find((i) => i.key === a.itemKey);
+    if (!item) return [];
+    const labels = item.options.map((o) => o.label);
+    return [{ ...a, selectedOptions: (a.selectedOptions ?? []).filter((o) => labels.includes(o)) }];
+  });
+  const final = req.body?.final === true;
+  if (final && (!old || !canApprove(brief, { answers }))) throw fail(422, "Required items are still unanswered");
+  if (old) await Review.create({ brief: brief._id, client: project.client._id ?? project.client, answers, ...lists(old) });
+  brief.final = final;
   brief.sentAt = new Date();
-  await brief.save();
-  project.status = "client_review";
-  await project.save();
-  res.json({ brief });
-}
+    await brief.save();
+    project.status = "client_review";
+    await project.save();
+    res.json({ brief });
+  }
 
 function checkAnswers(brief, answers) {
   if (!Array.isArray(answers)) throw fail(400, "answers must be an array");
@@ -126,7 +139,6 @@ function checkAnswers(brief, answers) {
   }
 }
 
-// decision: "pending" saves a draft; the other two submit it
 export async function saveReview(req, res) {
   const project = await findMine(req.params.id, req.user);
   if (project.status !== "client_review") throw fail(409, "Brief is not open for review");
@@ -146,7 +158,7 @@ export async function saveReview(req, res) {
 
   if (decision === "approved" && !(same(mustHaves, brief.mustHaves) && same(niceToHaves, brief.niceToHaves)))
     throw fail(422, "You changed must-haves or nice-to-haves: use 'Request changes'");
-
+  if (decision === "approved" && !brief.final) throw fail(422, "This brief was not sent for final approval");
   await review.save();
   if (decision !== "pending") {
     project.status = decision;

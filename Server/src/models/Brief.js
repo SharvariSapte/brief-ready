@@ -45,6 +45,7 @@ checklist: [{
   completed: { type: Boolean, default: false }
 }],
   risks: [{ _id: false, level: String, reason: String }],
+  final: { type: Boolean, default: false },
   sentAt: Date,                                   // once set, do not edit this version
 }, { timestamps: true });
 briefSchema.index({ project: 1, version: 1 }, { unique: true });
