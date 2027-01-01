@@ -41,10 +41,6 @@ export default function ClientDashboard() {
         { label: "Waiting on you", value: count("client_review"), icon: Clock, color: "text-amber-500" },
         { label: "Approved", value: count("approved"), icon: CircleCheck, color: "text-emerald-500" },
       ]} />
-      <p className="flex items-center gap-4 rounded-xl bg-violet-100 px-6 py-4 text-sm">
-        <Pencil size={22} className="text-amber-600" />
-        <span><strong>A quick review now</strong> can save a lot of back-and-forth later.</span>
-      </p>
       <ProjectToolbar search={search} onSearch={setSearch} tabs={TABS} activeTab={tab} onTab={setTab} />
       <ProjectTable projects={visible} total={projects.length} isClient loading={loading} error={error} />
       {joining && <JoinProjectModal initialCode={token} onClose={() => { setJoining(false); if (token) navigate("/client", { replace: true }); }} onJoined={reload} />}
