@@ -180,7 +180,6 @@ const actions = isClient ? open && (brief?.final
             </> : i.question && <p className="mt-2">{i.question}</p>}
             {isClient && i.options.map((o) => <label key={o.label} className="mt-1 block"><input type="radio" name={i.key} disabled={!open || brief.final} checked={a.selectedOptions?.[0] === o.label} onChange={() => answer(i.key, { selectedOptions: [o.label] })} /> {o.label}</label>)}
             {open && i.category !== 'confirmed' && <input aria-label="Your answer" placeholder="Your answer" disabled={brief.final} className={input} value={a.answerText ?? ''} onChange={(e) => answer(i.key, { answerText: e.target.value })} />}
-            {open && <input aria-label="What I meant was" placeholder="What I meant was… (request changes to apply)" className={input} value={a.intentText ?? ''} onChange={(e) => answer(i.key, { intentText: e.target.value })} />}
             {!isClient && review && a.itemKey && <p className="mt-2 rounded-lg border-l-4 border-brand bg-lilac p-3 font-semibold">Client: {[...(a.selectedOptions ?? []), a.answerText, a.intentText].filter(Boolean).join('. ')}</p>}
           </Card>
           </div>

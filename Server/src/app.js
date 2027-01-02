@@ -3,7 +3,7 @@ import cors from 'cors';
 import authRouter from "./routes/auth.routes.js"
 import projectRouter from "./routes/project.routes.js"
 const app = express();
-app.set('trust proxy', 3);
+app.set('trust proxy', 1);
 app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:5173',
   credentials: true
